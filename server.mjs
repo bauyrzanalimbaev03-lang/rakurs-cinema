@@ -1,6 +1,6 @@
 import {ensureBookingHolds,expireBookings,getBooking,cancelBooking} from './booking-lifecycle.mjs';
 import {createBooking,requests} from './booking.mjs';
-import {ensureAdminSchema,adminOverview,saveMovie,saveScreening,confirmCashierPayment} from './admin.mjs';
+import {ensureAdminSchema,adminOverview,saveMovie,saveScreening,confirmCashierPayment,saveBarSale,adminAnalytics} from './admin.mjs';
 import {ensureTicketSchema,ticketHtml,checkTicket} from './tickets.mjs';
 import http from 'node:http';import fs from 'node:fs/promises';import path from 'node:path';import {fileURLToPath} from 'node:url';import pg from 'pg';import crypto from 'node:crypto';
 pg.types.setTypeParser(1114,value=>value);pg.types.setTypeParser(1082,value=>value);
@@ -32,6 +32,8 @@ const server=http.createServer(async(req,res)=>{try{
    if(movie&&req.method==='POST'){send(res,200,await saveMovie(pool,await body(req),movie[1]?Number(movie[1]):null));return}
    if(screening&&req.method==='POST'){send(res,200,await saveScreening(pool,await body(req),screening[1]?Number(screening[1]):null));return}
    if(payment&&req.method==='POST'){send(res,200,{payment:await confirmCashierPayment(pool,Number(payment[1]),await body(req))});return}
+   if(url.pathname==='/api/admin/analytics'&&req.method==='GET'){send(res,200,await adminAnalytics(pool,url.searchParams.get('from'),url.searchParams.get('to')));return}
+   if(url.pathname==='/api/admin/bar-sales'&&req.method==='POST'){send(res,200,{sale:await saveBarSale(pool,await body(req))});return}
    if(url.pathname==='/api/admin/ticket-check'&&req.method==='GET'){send(res,200,{ticket:await checkTicket(pool,url.searchParams.get('code'))});return}
    if(url.pathname==='/api/admin/admit'&&req.method==='POST'){const input=await body(req);send(res,200,{ticket:await checkTicket(pool,input.code,true)});return}
    send(res,404,{error:'Действие не найдено.'});return}
